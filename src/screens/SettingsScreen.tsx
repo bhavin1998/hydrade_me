@@ -1,11 +1,13 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/Card';
 import { COMPANY, VERSION } from '@/constants/app';
 import { useTheme, ThemePreference } from '@/theme/ThemeContext';
 import { useWaterStore } from '@/store/useWaterStore';
+import { pickReminderSound } from '@/services/sound';
+import { previewReminder } from '@/services/notifications';
 
 const INTERVALS = [1, 2, 3, 4];
 const THEME_OPTIONS: { key: ThemePreference; label: string }[] = [
@@ -22,8 +24,30 @@ export function SettingsScreen() {
   const setGoal = useWaterStore((s) => s.setGoal);
   const updateSettings = useWaterStore((s) => s.updateSettings);
 
+  const [pickingSound, setPickingSound] = useState(false);
+
   const adjustGoal = (delta: number) =>
     setGoal(Math.max(500, Math.min(6000, settings.goalMl + delta)));
+
+  const chooseSound = async () => {
+    if (pickingSound) return;
+    setPickingSound(true);
+    try {
+      const picked = await pickReminderSound();
+      if (picked) updateSettings({ soundUri: picked.uri, soundName: picked.name });
+    } catch {
+      Alert.alert('Could not set sound', 'That file could not be used as a notification sound.');
+    } finally {
+      setPickingSound(false);
+    }
+  };
+
+  const resetSound = () => updateSettings({ soundUri: null, soundName: null });
+
+  const testReminder = () =>
+    previewReminder({ vibration: settings.vibrationEnabled, soundUri: settings.soundUri }).catch(
+      () => {}
+    );
 
   return (
     <ScrollView
@@ -32,6 +56,9 @@ export function SettingsScreen() {
       showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.title, { color: colors.text }]}>Settings</Text>
+      <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+        Tune your goal, reminders, and look
+      </Text>
 
       <SectionLabel text="DAILY GOAL" colors={colors} />
       <Card style={{ marginTop: spacing.sm }}>
@@ -104,6 +131,59 @@ export function SettingsScreen() {
             <Text style={[styles.rowSub, { color: colors.textMuted, marginTop: 10 }]}>
               Active {settings.reminderStartHour}:00 – {settings.reminderEndHour}:00
             </Text>
+
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowTitle, { color: colors.text }]}>Vibration</Text>
+                <Text style={[styles.rowSub, { color: colors.textMuted }]}>
+                  Buzz when a reminder fires
+                </Text>
+              </View>
+              <Switch
+                value={settings.vibrationEnabled}
+                onValueChange={(v) => updateSettings({ vibrationEnabled: v })}
+                trackColor={{ true: colors.primary, false: colors.border }}
+                thumbColor="#fff"
+              />
+            </View>
+
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            <View style={styles.row}>
+              <View style={{ flex: 1, marginRight: 12 }}>
+                <Text style={[styles.rowTitle, { color: colors.text }]}>Reminder sound</Text>
+                <Text style={[styles.rowSub, { color: colors.textMuted }]} numberOfLines={1}>
+                  {settings.soundName ?? 'Default system sound'}
+                </Text>
+              </View>
+              <Pressable
+                onPress={chooseSound}
+                disabled={pickingSound}
+                style={[
+                  styles.soundBtn,
+                  { backgroundColor: colors.primarySoft, borderRadius: radius.md, opacity: pickingSound ? 0.6 : 1 },
+                ]}
+              >
+                <Text style={{ color: colors.primary, fontWeight: '700' }}>
+                  {pickingSound ? '…' : 'Choose'}
+                </Text>
+              </Pressable>
+            </View>
+            {settings.soundUri && (
+              <Pressable onPress={resetSound} hitSlop={8} style={{ marginTop: 8 }}>
+                <Text style={[styles.linkBtn, { color: colors.danger }]}>Reset to default sound</Text>
+              </Pressable>
+            )}
+
+            <Pressable
+              onPress={testReminder}
+              style={({ pressed }) => [
+                styles.testBtn,
+                { borderColor: colors.border, borderRadius: radius.md, opacity: pressed ? 0.7 : 1 },
+              ]}
+            >
+              <Text style={[styles.testBtnText, { color: colors.text }]}>Test reminder</Text>
+            </Pressable>
           </>
         )}
       </Card>
@@ -156,8 +236,18 @@ function SectionLabel({ text, colors }: { text: string; colors: ReturnType<typeo
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5, marginBottom: 8 },
+  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
+  subtitle: { fontSize: 14, fontWeight: '500', marginTop: 2, marginBottom: 8 },
   sectionLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 1, marginTop: 24 },
+  soundBtn: { paddingHorizontal: 16, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  linkBtn: { fontSize: 13, fontWeight: '700' },
+  testBtn: {
+    marginTop: 16,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  testBtnText: { fontSize: 14, fontWeight: '700' },
   goalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   round: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   roundText: { fontSize: 28, fontWeight: '700' },

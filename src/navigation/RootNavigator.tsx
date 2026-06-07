@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
@@ -33,6 +34,10 @@ function TabIcon({ glyph, focused }: { glyph: string; focused: boolean }) {
 
 function MainTabs() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  // Add the system nav-bar inset so the tab bar clears Android gesture/button nav.
+  // Setting an explicit height disables React Navigation's automatic inset, so we
+  // must fold insets.bottom into both height and paddingBottom ourselves.
   return (
     <Tab.Navigator
       screenOptions={{
@@ -42,8 +47,8 @@ function MainTabs() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          height: 64,
-          paddingBottom: 8,
+          height: 64 + insets.bottom,
+          paddingBottom: 8 + insets.bottom,
           paddingTop: 6,
         },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },

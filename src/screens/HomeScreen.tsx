@@ -77,6 +77,9 @@ export function HomeScreen() {
       <Text style={[styles.sectionTitle, { color: colors.text, marginTop: spacing.xl }]}>
         Quick add
       </Text>
+      <Text style={[styles.sectionHint, { color: colors.textMuted }]}>
+        Tap a cup to log a drink
+      </Text>
       <View style={styles.cupRow}>
         {cupSizes.map((size) => (
           <WaterButton key={size} amount={size} unitLabel="ml" onAdd={addDrink} />
@@ -198,6 +201,7 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 18, fontWeight: '800' },
   statLabel: { fontSize: 12, fontWeight: '600', marginTop: 2 },
   sectionTitle: { fontSize: 18, fontWeight: '700' },
+  sectionHint: { fontSize: 13, fontWeight: '500', marginTop: 2 },
   cupRow: { flexDirection: 'row', gap: 10, marginTop: 12, flexWrap: 'wrap' },
   customBtn: { flex: 1, minWidth: 90, alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
   customPlus: { fontSize: 22, fontWeight: '800' },

@@ -23,6 +23,11 @@ export type Settings = {
   reminderStartHour: number;
   reminderEndHour: number;
   unit: 'ml' | 'oz';
+  vibrationEnabled: boolean;
+  /** Custom reminder sound URI picked from the file manager. null = default system sound. */
+  soundUri: string | null;
+  /** Display name of the picked sound, shown in Settings. */
+  soundName: string | null;
 };
 
 type WaterState = {
@@ -54,6 +59,9 @@ const DEFAULT_SETTINGS: Settings = {
   reminderStartHour: 8,
   reminderEndHour: 22,
   unit: 'ml',
+  vibrationEnabled: true,
+  soundUri: null,
+  soundName: null,
 };
 
 /** Count consecutive goal-met days ending today (today counts only if met). */
@@ -142,10 +150,19 @@ export const useWaterStore = create<WaterState>()(
       },
 
       applyReminders: async () => {
-        const { notificationsEnabled, reminderIntervalHours, reminderStartHour, reminderEndHour } =
-          get().settings;
+        const {
+          notificationsEnabled,
+          reminderIntervalHours,
+          reminderStartHour,
+          reminderEndHour,
+          vibrationEnabled,
+          soundUri,
+        } = get().settings;
         if (notificationsEnabled) {
-          await scheduleReminders(reminderIntervalHours, reminderStartHour, reminderEndHour);
+          await scheduleReminders(reminderIntervalHours, reminderStartHour, reminderEndHour, {
+            vibration: vibrationEnabled,
+            soundUri,
+          });
         } else {
           await cancelReminders();
         }
@@ -165,6 +182,16 @@ export const useWaterStore = create<WaterState>()(
         totalDrinks: s.totalDrinks,
         settings: s.settings,
       }),
+      // Deep-merge settings so users upgrading from an older build inherit defaults
+      // for newly added keys (e.g. vibrationEnabled, soundUri) instead of undefined.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<WaterState>;
+        return {
+          ...current,
+          ...p,
+          settings: { ...current.settings, ...(p.settings ?? {}) },
+        };
+      },
     }
   )
 );

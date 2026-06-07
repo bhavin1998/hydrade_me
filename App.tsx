@@ -54,7 +54,8 @@ function Root() {
     <NavigationContainer theme={navTheme(isDark, colors)}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.background}
+        backgroundColor="transparent"
+        translucent
       />
       <RootNavigator />
     </NavigationContainer>
