@@ -96,36 +96,42 @@ export function HomeScreen() {
         </Pressable>
       </View>
 
-      {todayLogs.length > 0 && (
-        <>
-          <Text style={[styles.sectionTitle, { color: colors.text, marginTop: spacing.xl }]}>
-            Today's log
-          </Text>
-          <Card style={{ marginTop: spacing.md, padding: spacing.sm }}>
-            {todayLogs.map((log, i) => (
-              <View
-                key={log.id}
-                style={[
-                  styles.logRow,
-                  i < todayLogs.length - 1 && {
-                    borderBottomWidth: StyleSheet.hairlineWidth,
-                    borderBottomColor: colors.border,
-                  },
-                ]}
-              >
-                <Text style={styles.logEmoji}>💧</Text>
-                <Text style={[styles.logAmount, { color: colors.text }]}>{log.amount} ml</Text>
-                <Text style={[styles.logTime, { color: colors.textMuted }]}>
-                  {new Date(log.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </Text>
-                <Pressable onPress={() => removeDrink(log.id)} hitSlop={10}>
-                  <Text style={[styles.logRemove, { color: colors.danger }]}>Undo</Text>
-                </Pressable>
-              </View>
-            ))}
-          </Card>
-        </>
-      )}
+      <Text style={[styles.sectionTitle, { color: colors.text, marginTop: spacing.xl }]}>
+        Today's log
+      </Text>
+      <Card style={{ marginTop: spacing.md, padding: spacing.sm }}>
+        {todayLogs.length === 0 ? (
+          <View style={styles.emptyLog}>
+            <Text style={styles.emptyEmoji}>🥤</Text>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>No drinks yet today</Text>
+            <Text style={[styles.emptySub, { color: colors.textMuted }]}>
+              Tap a cup above to log your first drink
+            </Text>
+          </View>
+        ) : (
+          todayLogs.map((log, i) => (
+            <View
+              key={log.id}
+              style={[
+                styles.logRow,
+                i < todayLogs.length - 1 && {
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  borderBottomColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={styles.logEmoji}>💧</Text>
+              <Text style={[styles.logAmount, { color: colors.text }]}>{log.amount} ml</Text>
+              <Text style={[styles.logTime, { color: colors.textMuted }]}>
+                {new Date(log.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </Text>
+              <Pressable onPress={() => removeDrink(log.id)} hitSlop={10}>
+                <Text style={[styles.logRemove, { color: colors.danger }]}>Undo</Text>
+              </Pressable>
+            </View>
+          ))
+        )}
+      </Card>
 
       <Modal visible={modalOpen} transparent animationType="fade" onRequestClose={() => setModalOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setModalOpen(false)}>
@@ -202,6 +208,10 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 12, fontWeight: '600', marginTop: 2 },
   sectionTitle: { fontSize: 18, fontWeight: '700' },
   sectionHint: { fontSize: 13, fontWeight: '500', marginTop: 2 },
+  emptyLog: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16 },
+  emptyEmoji: { fontSize: 32 },
+  emptyTitle: { fontSize: 15, fontWeight: '700', marginTop: 8 },
+  emptySub: { fontSize: 13, fontWeight: '500', marginTop: 2, textAlign: 'center' },
   cupRow: { flexDirection: 'row', gap: 10, marginTop: 12, flexWrap: 'wrap' },
   customBtn: { flex: 1, minWidth: 90, alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
   customPlus: { fontSize: 22, fontWeight: '800' },

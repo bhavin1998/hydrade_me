@@ -44,10 +44,22 @@ export function SettingsScreen() {
 
   const resetSound = () => updateSettings({ soundUri: null, soundName: null });
 
-  const testReminder = () =>
-    previewReminder({ vibration: settings.vibrationEnabled, soundUri: settings.soundUri }).catch(
-      () => {}
-    );
+  const testReminder = async () => {
+    try {
+      const result = await previewReminder({
+        vibration: settings.vibrationEnabled,
+        soundUri: settings.soundUri,
+      });
+      if (result === 'denied') {
+        Alert.alert(
+          'Notifications off',
+          'Enable notification permission for Hydrade Me in system settings to preview reminders.'
+        );
+      }
+    } catch {
+      Alert.alert('Could not send', 'The test reminder failed to display.');
+    }
+  };
 
   return (
     <ScrollView

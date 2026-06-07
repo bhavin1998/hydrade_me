@@ -21,6 +21,9 @@ import notifee, {
 
 const CHANNEL_PREFIX = 'reminders';
 const DEFAULT_VIBRATION_PATTERN = [0, 400, 250, 400];
+// Android refuses to display a notification without a small icon. `ic_launcher`
+// always exists (referenced by AndroidManifest), so it is a safe default.
+const SMALL_ICON = 'ic_launcher';
 
 export type ReminderChannelOpts = {
   vibration: boolean;
@@ -138,7 +141,7 @@ export async function scheduleReminders(
         id: `reminder-${hour}`,
         title: 'Hydrade Me',
         body: REMINDER_MESSAGES[scheduled % REMINDER_MESSAGES.length],
-        android: { channelId, pressAction: { id: 'default' } },
+        android: { channelId, smallIcon: SMALL_ICON, pressAction: { id: 'default' } },
       },
       trigger
     );
@@ -156,18 +159,22 @@ export async function notifyGoalReached(): Promise<void> {
   await notifee.displayNotification({
     title: 'Goal reached! 🎉',
     body: "You've hit your hydration goal today. Amazing work!",
-    android: { channelId: currentChannelId, pressAction: { id: 'default' } },
+    android: { channelId: currentChannelId, smallIcon: SMALL_ICON, pressAction: { id: 'default' } },
   });
 }
 
-/** Fire a one-off notification so the user can preview their chosen sound/vibration. */
-export async function previewReminder(opts: ReminderChannelOpts): Promise<void> {
+/**
+ * Fire a one-off notification so the user can preview their chosen sound/vibration.
+ * @returns 'shown' on success, 'denied' if notification permission is not granted.
+ */
+export async function previewReminder(opts: ReminderChannelOpts): Promise<'shown' | 'denied'> {
   const granted = await requestPermissions();
-  if (!granted) return;
+  if (!granted) return 'denied';
   const channelId = await ensureReminderChannel(opts);
   await notifee.displayNotification({
     title: 'Hydrade Me',
     body: 'This is how your reminders will look. 💧',
-    android: { channelId, pressAction: { id: 'default' } },
+    android: { channelId, smallIcon: SMALL_ICON, pressAction: { id: 'default' } },
   });
+  return 'shown';
 }
